@@ -58,7 +58,74 @@ Sandesh-Halthoor-DevOps-V4.pdf
 
 Do not add spaces or special characters when a portable filename is preferred. A PDF should never be overwritten without preserving the prior version if historical versions are important.
 
-## 3. Normal Update Workflow
+## 3. Create, Compare, and Select Resume Versions
+
+Use a new PDF for each meaningful resume revision. Keep earlier versions unchanged so you can compare them or return to them later.
+
+### 3.1 Create the next version
+
+1. List the current PDFs and choose the next unused version number:
+
+   ```powershell
+   Get-ChildItem *.pdf | Select-Object -ExpandProperty Name
+   ```
+
+2. Copy the version you want to edit to a new filename. For example, to start V4 from V3:
+
+   ```powershell
+   Copy-Item -LiteralPath "Sandesh-Halthoor-DevOps-V3.pdf" -Destination "Sandesh-Halthoor-DevOps-V4.pdf"
+   ```
+
+   If your existing PDF has a different name, use that exact name instead. Edit the new V4 copy, not V3. When you later make another meaningful revision, create V5 from the version you want as its starting point:
+
+   ```powershell
+   Copy-Item -LiteralPath "Sandesh-Halthoor-DevOps-V4.pdf" -Destination "Sandesh-Halthoor-DevOps-V5.pdf"
+   ```
+
+3. Update the new PDF, then review its text, contact information, dates, links, formatting, and page breaks. Keep the version number in the filename and do not replace an older version.
+
+4. Add the new filename to `README.md` if it is the current version or should appear in the version list. Stage only the files you reviewed.
+
+### 3.2 Find what changed
+
+- Compare the two PDFs with a PDF application's **Compare Files** feature, if available, and inspect each page visually for layout changes.
+- For a quick content-only comparison, extract text from both PDFs with an installed PDF-to-text utility such as `pdftotext`, then compare the extracted text. For example:
+
+  ```powershell
+  pdftotext -layout "Sandesh-Halthoor-DevOps-V3.pdf" "v3.txt"
+  pdftotext -layout "Sandesh-Halthoor-DevOps-V4.pdf" "v4.txt"
+  Compare-Object (Get-Content "v3.txt") (Get-Content "v4.txt")
+  ```
+
+- Text comparison may not show layout, font, or image differences; always inspect the PDFs themselves. Git's normal diff is not useful for comparing PDF contents because PDFs are binary files.
+- To see when a tracked PDF changed, use:
+
+  ```powershell
+  git log --oneline -- "Sandesh-Halthoor-DevOps-V4.pdf"
+  ```
+
+### 3.3 Open or recover a particular version
+
+- To use a version that still exists in the repository, open its exact PDF filename; for example, open `Sandesh-Halthoor-DevOps-V4.pdf` to use V4.
+- To find versions and their filenames in repository history, run:
+
+  ```powershell
+  git log --all --oneline --name-only -- "*.pdf"
+  ```
+
+- If the required PDF is in an older commit but not in the current folder, first make sure your working tree is clean, then create a temporary worktree for that commit and copy the PDF out. Replace `<commit>` with the commit ID from `git log`:
+
+  ```powershell
+  git status
+  git worktree add --detach ..\resume-version-review <commit>
+  Get-ChildItem ..\resume-version-review -Filter *.pdf
+  Copy-Item -LiteralPath "..\resume-version-review\Sandesh-Halthoor-DevOps-V3.pdf" -Destination ".\Sandesh-Halthoor-DevOps-V3-recovered.pdf"
+  git worktree remove ..\resume-version-review
+  ```
+
+  Use the actual filename found in the worktree. Review the recovered PDF before using or publishing it. Do not overwrite a newer version to retrieve an older one.
+
+## 4. Normal Update Workflow
 
 Before pulling remote changes:
 
@@ -114,7 +181,7 @@ git status
 
 Do not use `git add .` unless every changed and untracked file has been reviewed and should be included.
 
-## 4. Updating README.md
+## 5. Updating README.md
 
 Use [README.md](./README.md) as the repository inventory and profile summary.
 
@@ -131,7 +198,7 @@ Keep PDF filenames in the README exact, and use URL-encoded links for filenames 
 
 Validate Markdown links by opening the README locally or through a Markdown preview.
 
-## 5. Handling Paths with Spaces
+## 6. Handling Paths with Spaces
 
 Quote complete paths containing spaces:
 
@@ -148,7 +215,7 @@ Get-ChildItem
 
 Do not stage a PDF based on a partially typed filename.
 
-## 6. Modified, Deleted, and Untracked Files
+## 7. Modified, Deleted, and Untracked Files
 
 Distinguish file states:
 
@@ -174,7 +241,7 @@ If the deleted file was accidental:
 git restore -- "sandesh-devops-modi.pdf"
 ```
 
-## 7. Nothing Added to Commit
+## 8. Nothing Added to Commit
 
 If `git commit` reports that nothing was added:
 
@@ -193,7 +260,7 @@ git status
 git commit -m "Add V4 DevOps resume"
 ```
 
-## 8. Amending the Latest Commit
+## 9. Amending the Latest Commit
 
 Amend only the latest local commit that has not been published or where the team has agreed to a history rewrite:
 
@@ -204,9 +271,9 @@ git log -1 --oneline
 
 If the commit was already pushed, do not rewrite it solely to change a message. Coordinate with repository collaborators before force-pushing.
 
-## 9. Merge or Rebase Conflicts
+## 10. Merge or Rebase Conflicts
 
-### 9.1 Inspect the operation
+### 10.1 Inspect the operation
 
 ```powershell
 git status
@@ -237,7 +304,7 @@ Index stages mean:
 
 During a rebase, base-side terminology may differ from a merge. Always review the actual file content rather than choosing `ours` or `theirs` by label alone.
 
-### 9.2 Resolve a text file
+### 10.2 Resolve a text file
 
 Open the conflicted file:
 
@@ -276,7 +343,7 @@ Use `git rebase --skip` only when intentionally omitting the commit currently be
 
 For PDF conflicts, resolve the conflict by deciding which version to keep or rename. Git cannot merge binary PDF content; compare the PDFs and remove or rename only after review.
 
-## 10. VS Code File-Newer Warning
+## 11. VS Code File-Newer Warning
 
 Do not choose **Overwrite** blindly.
 
@@ -285,7 +352,7 @@ Do not choose **Overwrite** blindly.
 3. Save the reconciled disk version.
 4. Reopen the file and run `git diff --check`.
 
-## 11. Final Verification
+## 12. Final Verification
 
 Before pushing:
 
@@ -306,7 +373,7 @@ git status --short --branch
 
 The branch should be up to date with `origin/main`, with no unintended staged, modified, deleted, or untracked resume files.
 
-## 12. Safety Checklist
+## 13. Safety Checklist
 
 - Confirm the repository path and active branch.
 - Review PDFs and Markdown before staging.
